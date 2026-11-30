@@ -1,0 +1,131 @@
+## General Config ##
+    # Image list
+    path_metadata:  "/data/metadata"
+    
+    # Data Paths and dataset definition
+    vhr_img_dir_path: "/data/vhr_dataset"
+    vhr_msk_dir_path: "/data/vhr_dataset"
+    sen1_dir_path: "/data/sen1"
+    sen2_dir_path: "/data/sen2"
+    era5_dir_path: null
+    srtm_dir_path: null
+    vhr_channels: [1, 2, 3, 4, 5]
+    sen1_channels: [1, 2]
+    sen1_direction: "ascending"
+    sen2_channels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    add_vi: "NDWI"
+    sen_patch_size: [100, 100]
+    ts_time_steps: 2
+    ts_length: 24 # If 2-months composites are provided then 24 months == 48 months in total
+    fill_missing_values: True
+    use_augmentations: True
+
+    out_folder: "/model"
+    out_model_name: "fused_late_fusion"
+    
+    temporal_encoder_name: 'galileo'
+    use_separate_sat_encoders: False
+
+
+
+    # Classes Info
+    num_classes: 4
+    sat_classes: 4 #Disturbed else Background
+    prob_tresh: 0.5 # For sat binary class
+    include_background: True
+    index_background: null
+
+    weights_classes:
+                             BG : [0.15]
+                             BB : [0.35]
+                             CC : [0.20]
+                             WT : [0.4]                                                  
+
+
+    # Training
+    hyperparam_search: False
+    limit_train_batches: 0.1 
+    limit_val_batches: 0.1
+    training_style: "late_fusion" # ["galileo_only", "vhr_only", "late_fusion", "feature_fusion"]
+    
+    
+    
+    # PL Trainer configuration
+    seed: 2025
+    num_workers: 8
+    accelerator: "gpu"
+    gpus_per_node: 'auto' #
+    num_nodes: 1
+    strategy: "ddp_find_unused_parameters_true"
+    deterministic: False
+    benchmark: True
+    trainer_precision: 32
+    num_epochs: 25
+    early_stopping_patience: 25
+    train_batch_size: 16
+    val_batch_size: 16
+    batch_size_inference: 1
+    accumulate_grad_batches: 4
+    limit_train_batches: 1.0 
+    limit_val_batches: 1.0
+    limit_test_batches: 1.0
+    batch_size_inference: 1
+
+    # Optimizer config
+    lr: 0.001
+    vhr_lr: 0.0006
+    sat_lr: 0.0006
+    fusion_lr: 0.001
+    gca_lr: 0.0003
+
+    #LR scheduler
+    factor: 0.5
+    mode: "max"
+    monitor: "val_fused_hr_mean_Class_IoU" # only the main name of the metric the pl.module will match it
+    patience: 3
+    lr_scheduler: "RLOP"   
+
+
+    #Tracking
+    enable_progress_bar: True
+    progress_rate: 1
+
+## HVR Config ##
+
+    #Path to pretrained VHR model
+    vhr_weights_path: null #"/pretrained/flair_1_weights/FLAIR-INC_rgbie_15cl_resnet34-unet_weights.pth"
+
+    #VHR arch and enc
+    architecture : "unet" 
+    encoder : "efficientnet-b0" 
+    vhr_encoder_init: "imagenet" #[None, "imagenet"]
+
+
+## Galileo Config ##
+    sat_weights_path: "/pretrained/galileo/nano"
+    in_dim: 128 #This is changed automatically within the model
+
+    # Encoder fine tuning
+    ft_type: 'full' # full=full fine tuning; lora=LoRA Adapter; or null=encoder frozen
+    rank: 8
+    alpha: 16 
+
+    # ViT Input handling  
+    patch_size: 2
+
+    # Decoder type
+    decoder_type: 'linearattn' # ['ltae', 'linear', 'linearattn'] 
+    return_attn: False
+    
+    # Multi modal inner fusion
+    galileo_fusion: "conv" #["conv", "sum", "mean", "product"]
+
+    # Classification Head
+    head_input_dim: 128 #This is changed automatically within the model
+
+## Cross-scale fusion ##
+    #Fusion Module Config
+    fusion_strategy: "late_fusion" # ["late_fusion", "feature_fusion"]
+    use_gated_attn: False
+    fusion_method: 'conv' #["gated_attn", "sum", "mean", "product","weighted"] gated_attn only implemented with last_layer_fusion strategy
+    sensor_weight: 1.0 # 0.0 give 50% chance to each sensor, 1.0 ~73% towards VHR, 2.0 ~90% VHR preference 
